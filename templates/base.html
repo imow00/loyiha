@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ASILMEDIA{% endblock %}</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            950: '#022c22',
+                        },
+                        dark: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- AlpineJS for navigation/UI interactivity -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #030712; /* Neutral-950 */
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #22c55e;
+        }
+        .glass-header {
+            background: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .glass-card {
+            background: rgba(17, 24, 39, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            border-color: rgba(34, 197, 94, 0.3);
+            box-shadow: 0 10px 30px -10px rgba(34, 197, 94, 0.15);
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col antialiased">
+
+    <!-- Sticky Top Navbar -->
+    <header class="glass-header sticky top-0 z-50 w-full">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            
+            <!-- Logo -->
+            <a href="{% url 'home' %}" class="flex items-center gap-2 flex-shrink-0">
+                <span class="text-2xl font-black tracking-tight text-white">
+                    ASIL<span class="text-brand-500">MEDIA</span>
+                </span>
+            </a>
+
+            <!-- Search Bar -->
+            <div class="flex-1 max-w-md mx-4 hidden md:block">
+                <form action="{% url 'home' %}" method="GET" class="relative">
+                    <input type="text" name="q" value="{{ query|default:'' }}" placeholder="Kino, serial yoki rejissyor qidirish..." 
+                           class="w-full bg-slate-900/90 text-sm text-slate-100 placeholder-slate-500 pl-10 pr-4 py-2 rounded-full border border-slate-800 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition duration-300">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fa-solid fa-magnifying-glass text-slate-500 text-sm"></i>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Navigation -->
+            <div class="flex items-center gap-4">
+                
+                {% if user.is_authenticated %}
+                    <!-- User is Logged In -->
+                    <a href="{% url 'favorites' %}" class="flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-brand-500 transition duration-300 px-3 py-1.5 rounded-lg hover:bg-slate-900">
+                        <i class="fa-solid fa-heart text-brand-500"></i>
+                        <span class="hidden sm:inline">Sevimlilar</span>
+                    </a>
+                    
+                    <div class="h-6 w-px bg-slate-800"></div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="flex flex-col items-end hidden sm:flex">
+                            <span class="text-xs text-slate-400">Salom,</span>
+                            <span class="text-sm font-bold text-white">{{ user.username }}</span>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-brand-500/20 border border-brand-500/40 flex items-center justify-center font-bold text-brand-500">
+                            {{ user.username|slice:":1"|upper }}
+                        </div>
+                        <a href="{% url 'logout' %}" class="text-sm font-semibold text-slate-400 hover:text-red-400 transition duration-300 p-2 rounded-lg hover:bg-slate-900" title="Chiqish">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </a>
+                    </div>
+                {% else %}
+                    <!-- User is Anonymous -->
+                    <a href="{% url 'login' %}" class="text-sm font-semibold text-slate-300 hover:text-white px-4 py-2 rounded-full hover:bg-slate-900 transition duration-300">
+                        Kirish
+                    </a>
+                    <a href="{% url 'register' %}" class="text-sm font-semibold bg-brand-500 hover:bg-brand-600 text-black px-4 py-2 rounded-full transition duration-300 shadow-lg shadow-brand-500/10">
+                        Ro'yxatdan o'tish
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Search Form (only visible on mobile) -->
+    <div class="md:hidden w-full bg-slate-900/40 px-4 py-3 border-b border-slate-800">
+        <form action="{% url 'home' %}" method="GET" class="relative">
+            <input type="text" name="q" value="{{ query|default:'' }}" placeholder="Kino, serial qidirish..." 
+                   class="w-full bg-slate-950 text-sm text-slate-100 placeholder-slate-500 pl-10 pr-4 py-2.5 rounded-xl border border-slate-800 focus:outline-none focus:border-brand-500 transition duration-300">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i class="fa-solid fa-magnifying-glass text-slate-500 text-sm"></i>
+            </div>
+        </form>
+    </div>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex-1 flex flex-col md:flex-row gap-8 py-8">
+        
+        <!-- Sidebar -->
+        <aside class="w-full md:w-64 flex-shrink-0">
+            <div class="bg-slate-900/20 border border-slate-900 rounded-2xl p-5 sticky top-24 space-y-6">
+                <!-- Navigation -->
+                <div>
+                    <h4 class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">Navigatsiya</h4>
+                    <div class="space-y-1">
+                        <a href="{% url 'home' %}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900/60 transition group">
+                            <i class="fa-solid fa-house text-slate-500 group-hover:text-brand-500 transition"></i>
+                            <span>Bosh Sahifa</span>
+                        </a>
+                        <a href="{% url 'favorites' %}" class="flex items-center gap-3 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900/60 transition group">
+                            <i class="fa-solid fa-heart text-slate-500 group-hover:text-brand-500 transition"></i>
+                            <span>Sevimlilar</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                <div>
+                    <h4 class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-3">Bo'limlar</h4>
+                    <div class="space-y-1">
+                        <a href="{% url 'category' 'Tarjima' %}" class="flex items-center justify-between px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900/60 transition group">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-microphone-lines text-slate-500 group-hover:text-brand-500 transition"></i>
+                                <span>Tarjima Kinolar</span>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 group-hover:bg-brand-500/20 group-hover:text-brand-400 px-2 py-0.5 rounded-full font-semibold transition">Kino</span>
+                        </a>
+                        <a href="{% url 'category' 'Xorij' %}" class="flex items-center justify-between px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900/60 transition group">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-globe text-slate-500 group-hover:text-brand-500 transition"></i>
+                                <span>Xorij Kinolar</span>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 group-hover:bg-brand-500/20 group-hover:text-brand-400 px-2 py-0.5 rounded-full font-semibold transition">Xorij</span>
+                        </a>
+                        <a href="{% url 'category' 'Serial' %}" class="flex items-center justify-between px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900/60 transition group">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-tv text-slate-500 group-hover:text-brand-500 transition"></i>
+                                <span>Seriallar</span>
+                            </div>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 group-hover:bg-brand-500/20 group-hover:text-brand-400 px-2 py-0.5 rounded-full font-semibold transition">Serial</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Info -->
+                <div class="pt-4 border-t border-slate-900 text-xs text-slate-500 leading-relaxed">
+                    <p class="font-medium text-slate-400 mb-1">ASILMEDIA.UZ</p>
+                    <p>O'zbek tilidagi eng so'nggi kinolar, seriallar va tarjima kinolarni bepul va yuqori sifatda ko'ring va yuklab oling.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0">
+            {% block content %}{% endblock %}
+        </main>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="text-lg font-black text-white">ASIL<span class="text-brand-500">MEDIA</span></span>
+                <span>© 2026. Barcha huquqlar himoyalangan.</span>
+            </div>
+            <div class="flex gap-6">
+                <a href="#" class="hover:text-white transition">Foydalanish shartlari</a>
+                <a href="#" class="hover:text-white transition">Mualliflik huquqi</a>
+                <a href="#" class="hover:text-white transition">Aloqa</a>
+            </div>
+        </div>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

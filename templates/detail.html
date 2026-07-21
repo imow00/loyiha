@@ -1,0 +1,443 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ movie.title }} - ASILMEDIA{% endblock %}
+
+{% block extra_head %}
+<style>
+    .backdrop-blur-overlay {
+        background: linear-gradient(to bottom, rgba(3, 7, 18, 0.4), rgba(3, 7, 18, 1));
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    
+    <!-- Background Blur Header (Visual Highlight) -->
+    <div class="relative rounded-3xl overflow-hidden mb-8 border border-slate-900 shadow-2xl">
+        <!-- Blurred Background image -->
+        <div class="absolute inset-0 z-0">
+            <img src="{% if movie.background %}{{ movie.background.url }}{% else %}{{ movie.poster.url }}{% endif %}" class="w-full h-full object-cover blur-2xl opacity-30" alt="">
+            <div class="absolute inset-0 backdrop-blur-overlay"></div>
+        </div>
+
+        <div class="relative z-10 p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+            <!-- Left Side: Poster -->
+            <div class="md:col-span-4 flex justify-center">
+                <div class="w-full max-w-[280px] aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border border-slate-800">
+                    <img src="{{ movie.poster.url }}" class="w-full h-full object-cover" alt="{{ movie.title }}">
+                </div>
+            </div>
+
+            <!-- Right Side: Details -->
+            <div class="md:col-span-8 flex flex-col justify-between space-y-6">
+                <div>
+                    <!-- Title & Badges -->
+                    <div class="flex flex-wrap gap-2 items-center mb-3">
+                        <span class="bg-brand-500/10 text-brand-400 border border-brand-500/20 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+                            {{ movie.category }}
+                        </span>
+                        <span class="bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-bold px-3 py-1 rounded-full">
+                            {{ movie.year }}-yil
+                        </span>
+                        <span class="bg-slate-900 text-slate-300 border border-slate-800 text-[10px] font-bold px-3 py-1 rounded-full">
+                            {{ movie.country }}
+                        </span>
+                        <span class="bg-slate-900 text-yellow-400 border border-slate-800 text-[10px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                            <i class="fa-solid fa-star"></i> {{ movie.rating }}
+                        </span>
+                    </div>
+
+                    <h1 class="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight mb-4">{{ movie.title }}</h1>
+                    
+                    <!-- Stats Section (views, likes, saves) -->
+                    <div class="flex items-center gap-6 text-sm text-slate-400 mb-6 bg-slate-950/40 border border-slate-900 p-3 rounded-2xl w-fit">
+                        <div class="flex items-center gap-1.5" title="Ko'rishlar soni">
+                            <i class="fa-solid fa-eye text-slate-500"></i>
+                            <span class="font-semibold text-white">{{ movie.views_count }}</span> marta ko'rildi
+                        </div>
+                        <div class="h-4 w-px bg-slate-800"></div>
+                        <!-- Like Button -->
+                        <button id="like-btn" onclick="toggleLike({{ movie.id }})" 
+                                class="flex items-center gap-2 px-3 py-1 rounded-lg border border-slate-800 hover:border-brand-500/30 hover:bg-brand-500/5 transition duration-300 group {% if user in movie.likes.all %}border-brand-500/40 bg-brand-500/10{% endif %}">
+                            <i id="like-icon" class="fa-heart {% if user in movie.likes.all %}fa-solid text-brand-500{% else %}fa-regular{% endif %} group-hover:scale-110 transition duration-300"></i>
+                            <span id="like-count" class="font-bold text-white">{{ movie.likes.count }}</span>
+                        </button>
+                        <!-- Bookmark (Save) Button -->
+                        <button id="save-btn" onclick="toggleSave({{ movie.id }})" 
+                                class="flex items-center gap-2 px-3 py-1 rounded-lg border border-slate-800 hover:border-brand-500/30 hover:bg-brand-500/5 transition duration-300 group {% if user in movie.saves.all %}border-brand-500/40 bg-brand-500/10{% endif %}">
+                            <i id="save-icon" class="fa-bookmark {% if user in movie.saves.all %}fa-solid text-brand-500{% else %}fa-regular{% endif %} group-hover:scale-110 transition duration-300"></i>
+                            <span id="save-text" class="font-semibold text-white">{% if user in movie.saves.all %}Saqlandi{% else %}Saqlab qo'yish{% endif %}</span>
+                        </button>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="space-y-2 mb-6">
+                        <h3 class="text-white font-bold text-sm uppercase tracking-wider">Kino tavsifi</h3>
+                        <p class="text-slate-300 leading-relaxed text-sm md:text-base font-normal max-w-2xl">
+                            {{ movie.description|default:"Ushbu filmga hali tavsif qo'shilmagan." }}
+                        </p>
+                    </div>
+
+                    <!-- Metadata Grid -->
+                    <div class="grid grid-cols-2 gap-4 text-sm border-t border-slate-900 pt-6">
+                        {% if movie.director %}
+                        <div>
+                            <span class="text-slate-500 block text-xs uppercase tracking-wider">Rejissyor</span>
+                            <span class="text-slate-200 font-semibold mt-1 block">{{ movie.director }}</span>
+                        </div>
+                        {% endif %}
+                        <div>
+                            <span class="text-slate-500 block text-xs uppercase tracking-wider">Janrlar</span>
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                {% for genre in movie.genres.all %}
+                                <a href="{% url 'home' %}?q={{ genre.name }}" class="bg-slate-900 hover:bg-brand-500 hover:text-black px-2.5 py-0.5 rounded text-xs text-slate-300 font-medium transition duration-300">
+                                    {{ genre.name }}
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actors Horizontal Scroll -->
+                {% if movie.actors.all %}
+                <div class="border-t border-slate-900 pt-6">
+                    <h3 class="text-white font-bold text-xs uppercase tracking-wider mb-3">Aktyorlar jamoasi</h3>
+                    <div class="flex gap-4 overflow-x-auto pb-2 scrollbar-thin">
+                        {% for actor in movie.actors.all %}
+                        <div class="flex flex-col items-center min-w-[70px] space-y-1">
+                            {% if actor.image %}
+                            <img src="{{ actor.image.url }}" class="w-12 h-12 rounded-full object-cover border border-slate-800" alt="{{ actor.name }}">
+                            {% else %}
+                            <div class="w-12 h-12 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-xs font-bold text-slate-500">?</div>
+                            {% endif %}
+                            <span class="text-[10px] text-slate-400 text-center font-medium truncate w-[70px]">{{ actor.name }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Video Player Section -->
+    <div id="video-section" class="bg-slate-900/10 border border-slate-900 rounded-3xl p-6 md:p-8 mb-8 shadow-2xl relative">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-900">
+            <div>
+                <h3 class="text-xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-circle-play text-brand-500"></i>
+                    Onlayn tomosha qiling
+                </h3>
+                <p class="text-slate-500 text-xs mt-1">Video sifatini tanlang va pleerni ishga tushiring.</p>
+            </div>
+            
+            <!-- Quality Switcher Tabs -->
+            <div class="flex flex-wrap gap-2">
+                {% if movie.video_480 %}<button id="btn-480" onclick="changeQuality('480', '{{ movie.video_480.url }}')" class="px-4 py-2 text-xs font-bold rounded-xl border border-slate-800 bg-slate-950 hover:border-brand-500 transition duration-300 btn-quality">480p</button>{% endif %}
+                {% if movie.video_720 %}<button id="btn-720" onclick="changeQuality('720', '{{ movie.video_720.url }}')" class="px-4 py-2 text-xs font-bold rounded-xl border border-slate-800 bg-slate-950 hover:border-brand-500 transition duration-300 btn-quality">720p</button>{% endif %}
+                {% if movie.video_1080 %}<button id="btn-1080" onclick="changeQuality('1080', '{{ movie.video_1080.url }}')" class="px-4 py-2 text-xs font-bold rounded-xl border border-slate-800 bg-slate-950 hover:border-brand-500 transition duration-300 btn-quality">1080p</button>{% endif %}
+            </div>
+        </div>
+
+        {% if movie.video_480 or movie.video_720 or movie.video_1080 %}
+            <!-- HTML5 Video Player -->
+            <div class="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-slate-950 shadow-inner">
+                <video id="main-video" controls class="w-full h-full">
+                    {% if movie.video_1080 %}
+                        <source src="{{ movie.video_1080.url }}" type="video/mp4">
+                    {% elif movie.video_720 %}
+                        <source src="{{ movie.video_720.url }}" type="video/mp4">
+                    {% elif movie.video_480 %}
+                        <source src="{{ movie.video_480.url }}" type="video/mp4">
+                    {% endif %}
+                </video>
+            </div>
+        {% else %}
+            <!-- Alternative Player / URLs -->
+            <div class="flex flex-col items-center justify-center text-center py-10 bg-slate-950/40 rounded-2xl border border-slate-900 space-y-4">
+                <div class="w-12 h-12 bg-slate-900 rounded-full flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-link text-xl"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white">Video fayl topilmadi</h4>
+                    <p class="text-slate-500 text-xs mt-1">Ushbu kino uchun video fayllar yuklanmagan yoki tashqi pleyerda ko'rish mumkin.</p>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    {% if movie.watch_url %}
+                    <a href="{{ movie.watch_url }}" target="_blank" class="bg-brand-500 hover:bg-brand-600 text-black font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 transition shadow-lg shadow-brand-500/10">
+                        <i class="fa-solid fa-up-right-from-square"></i> Tashqi havola orqali ko'rish
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Screenshots Gallery -->
+    {% if movie.screenshots.all %}
+    <div class="bg-slate-900/10 border border-slate-900 rounded-3xl p-6 md:p-8 mb-8">
+        <h3 class="text-xl font-bold text-white flex items-center gap-3 mb-6 pb-4 border-b border-slate-900">
+            <i class="fa-solid fa-images text-brand-500"></i>
+            Kino lavhalari (Skrinshotlar)
+        </h3>
+        
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            {% for screenshot in movie.screenshots.all %}
+            <div onclick="openLightbox('{{ screenshot.image.url }}')" class="relative aspect-video rounded-xl overflow-hidden border border-slate-800 group cursor-pointer">
+                <img src="{{ screenshot.image.url }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Lavha">
+                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition duration-300">
+                    <i class="fa-solid fa-expand text-white text-xl"></i>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" onclick="closeLightbox()" class="fixed inset-0 bg-black/95 z-50 hidden flex items-center justify-center p-4">
+        <button class="absolute top-6 right-6 text-white text-3xl hover:text-slate-400 transition">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img id="lightbox-img" class="max-w-full max-h-[85vh] rounded-xl object-contain border border-slate-900 shadow-2xl" src="" alt="Screenshot">
+    </div>
+    {% endif %}
+
+    <!-- Downloads Section -->
+    {% if movie.download_url %}
+    <div class="bg-slate-900/10 border border-slate-900 rounded-3xl p-6 md:p-8 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center text-brand-500">
+                <i class="fa-solid fa-circle-down text-2xl"></i>
+            </div>
+            <div>
+                <h4 class="font-bold text-white text-lg">Kino yuklab olish</h4>
+                <p class="text-xs text-slate-500 mt-0.5">Kinoni yuqori sifatda kompyuter yoki telefoningizga yuklab oling.</p>
+            </div>
+        </div>
+        <a href="{{ movie.download_url }}" target="_blank" class="w-full sm:w-auto text-center bg-slate-900 hover:bg-slate-850 hover:border-brand-500/50 border border-slate-800 text-slate-100 font-bold px-6 py-3 rounded-2xl text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download"></i> Yuklab olish
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Similar Movies -->
+    {% if similar_movies %}
+    <div class="mb-10">
+        <div class="flex items-center gap-3 border-b border-slate-900 pb-4 mb-6">
+            <h3 class="text-xl font-bold text-white flex items-center gap-3">
+                <span class="w-1.5 h-6 bg-brand-500 rounded-full"></span>
+                O'xshash kinolar
+            </h3>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+            {% for sim in similar_movies %}
+            <a href="{% url 'movie_detail' sim.id %}" class="group block hover:-translate-y-1.5 transition duration-300">
+                <div class="glass-card rounded-xl overflow-hidden border border-slate-900 group-hover:border-brand-500/30 transition duration-300">
+                    <div class="relative aspect-[2/3] overflow-hidden bg-slate-900">
+                        <img src="{{ sim.poster.url }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="{{ sim.title }}">
+                        <div class="absolute top-2 right-2 bg-slate-950/70 backdrop-blur-md text-yellow-400 text-[9px] px-1.5 py-0.5 rounded font-bold border border-slate-850 z-10 flex items-center gap-0.5">
+                            <i class="fa-solid fa-star text-[8px]"></i> {{ sim.rating }}
+                        </div>
+                    </div>
+                    <div class="p-3">
+                        <h4 class="font-bold text-xs text-slate-200 truncate group-hover:text-brand-500 transition duration-300">{{ sim.title }}</h4>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Comments Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
+        <!-- Comments List -->
+        <div class="lg:col-span-8 bg-slate-900/10 border border-slate-900 rounded-3xl p-6 md:p-8">
+            <h3 class="text-xl font-bold text-white flex items-center gap-3 mb-6 pb-4 border-b border-slate-900">
+                <i class="fa-solid fa-comments text-brand-500"></i>
+                Fikrlar (<span id="comments-count">{{ movie.comments.count }}</span>)
+            </h3>
+
+            <div class="space-y-4 max-h-[500px] overflow-y-auto pr-2 scrollbar-thin">
+                {% for comment in movie.comments.all reversed %}
+                <div class="bg-slate-950/50 border border-slate-900 p-4 rounded-2xl flex gap-4 transition duration-300 hover:border-slate-800">
+                    <div class="w-10 h-10 rounded-2xl bg-brand-500/10 border border-brand-500/20 text-brand-500 font-extrabold flex items-center justify-center flex-shrink-0 text-lg">
+                        {{ comment.name|slice:":1"|upper }}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-sm text-slate-100 truncate">{{ comment.name }}</h4>
+                            <span class="text-[10px] text-slate-500">{{ comment.created_at|date:"d.m.Y, H:i" }}</span>
+                        </div>
+                        <p class="text-slate-300 text-sm mt-1.5 leading-relaxed break-words">{{ comment.text }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-12 text-slate-500" id="no-comments-msg">
+                    <i class="fa-regular fa-comment-dots text-4xl mb-3 block text-slate-700"></i>
+                    Fikrlar mavjud emas. Birinchi bo'lib fikr bildiring!
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Add Comment Form -->
+        <div class="lg:col-span-4 bg-slate-900/10 border border-slate-900 rounded-3xl p-6 md:p-8 h-fit">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-pen-nib text-brand-500"></i>
+                Fikr qoldirish
+            </h3>
+            <form method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-xs text-slate-500 uppercase tracking-wider mb-2 font-semibold">Ismingiz</label>
+                    <input type="text" name="name" required placeholder="Masalan: Feruz" 
+                           class="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-3 rounded-xl border border-slate-900 focus:outline-none focus:border-brand-500 transition duration-300 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-500 uppercase tracking-wider mb-2 font-semibold">Fikringiz</label>
+                    <textarea name="text" required placeholder="Ushbu film haqida fikringizni yozing..." 
+                              class="w-full bg-slate-950 text-slate-100 placeholder-slate-600 p-3 rounded-xl border border-slate-900 focus:outline-none focus:border-brand-500 transition duration-300 text-sm h-28 resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-black font-extrabold py-3 rounded-xl text-sm transition duration-300 flex items-center justify-center gap-2 shadow-lg shadow-brand-500/15">
+                    <i class="fa-solid fa-paper-plane text-xs"></i> Yuborish
+                </button>
+            </form>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Quality Switcher logic
+    function changeQuality(qualityName, url) {
+        const video = document.getElementById('main-video');
+        if (!video) return;
+        
+        const currentTime = video.currentTime;
+        const isPaused = video.paused;
+        
+        video.src = url;
+        video.load();
+        
+        video.currentTime = currentTime;
+        if (!isPaused) {
+            video.play();
+        }
+        
+        // Highlight active quality button
+        document.querySelectorAll('.btn-quality').forEach(btn => {
+            btn.classList.remove('border-brand-500', 'bg-brand-500', 'text-black');
+            btn.classList.add('border-slate-800', 'bg-slate-950', 'text-slate-200');
+        });
+        
+        const activeBtn = document.getElementById('btn-' + qualityName);
+        if (activeBtn) {
+            activeBtn.classList.remove('border-slate-800', 'bg-slate-950', 'text-slate-200');
+            activeBtn.classList.add('border-brand-500', 'bg-brand-500', 'text-black');
+        }
+    }
+
+    // Initialize default active quality button on page load
+    document.addEventListener("DOMContentLoaded", () => {
+        const defaultQualityBtn = document.querySelector('.btn-quality');
+        if (defaultQualityBtn) {
+            defaultQualityBtn.classList.remove('border-slate-800', 'bg-slate-950', 'text-slate-200');
+            defaultQualityBtn.classList.add('border-brand-500', 'bg-brand-500', 'text-black');
+        }
+    });
+
+    // Lightbox modal functionality
+    function openLightbox(url) {
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        if (lightbox && lightboxImg) {
+            lightboxImg.src = url;
+            lightbox.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function closeLightbox() {
+        const lightbox = document.getElementById('lightbox');
+        if (lightbox) {
+            lightbox.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    // Keyboard ESC check for Lightbox
+    window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            closeLightbox();
+        }
+    });
+
+    // AJAX Like toggle function
+    async function toggleLike(movieId) {
+        try {
+            const response = await fetch(`/interaction/${movieId}/like/`);
+            const data = await response.json();
+            
+            if (data.status === 'login_required') {
+                window.location.href = '{% url "login" %}';
+                return;
+            }
+            
+            if (data.status === 'success') {
+                const likeBtn = document.getElementById('like-btn');
+                const likeCount = document.getElementById('like-count');
+                const likeIcon = document.getElementById('like-icon');
+                
+                likeCount.innerText = data.count;
+                if (data.active) {
+                    likeIcon.classList.remove('fa-regular');
+                    likeIcon.classList.add('fa-solid', 'text-brand-500');
+                    likeBtn.classList.add('border-brand-500/40', 'bg-brand-500/10');
+                } else {
+                    likeIcon.classList.remove('fa-solid', 'text-brand-500');
+                    likeIcon.classList.add('fa-regular');
+                    likeBtn.classList.remove('border-brand-500/40', 'bg-brand-500/10');
+                }
+            }
+        } catch (err) {
+            console.error("Like toggle error:", err);
+        }
+    }
+
+    // AJAX Bookmark save function
+    async function toggleSave(movieId) {
+        try {
+            const response = await fetch(`/interaction/${movieId}/save/`);
+            const data = await response.json();
+            
+            if (data.status === 'login_required') {
+                window.location.href = '{% url "login" %}';
+                return;
+            }
+            
+            if (data.status === 'success') {
+                const saveBtn = document.getElementById('save-btn');
+                const saveIcon = document.getElementById('save-icon');
+                const saveText = document.getElementById('save-text');
+                
+                if (data.active) {
+                    saveIcon.classList.remove('fa-regular');
+                    saveIcon.classList.add('fa-solid', 'text-brand-500');
+                    saveBtn.classList.add('border-brand-500/40', 'bg-brand-500/10');
+                    saveText.innerText = 'Saqlandi';
+                } else {
+                    saveIcon.classList.remove('fa-solid', 'text-brand-500');
+                    saveIcon.classList.add('fa-regular');
+                    saveBtn.classList.remove('border-brand-500/40', 'bg-brand-500/10');
+                    saveText.innerText = "Saqlab qo'yish";
+                }
+            }
+        } catch (err) {
+            console.error("Save toggle error:", err);
+        }
+    }
+</script>
+{% endblock %}

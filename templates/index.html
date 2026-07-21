@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if query %}
+        Qidiruv: "{{ query }}" - ASILMEDIA
+    {% elif category_name %}
+        {{ category_name }} kinolar - ASILMEDIA
+    {% else %}
+        ASILMEDIA - O'zbek tilidagi kinolar va seriallar online
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    
+    <!-- Hero/Featured Banner (Only shown on homepage without query or category) -->
+    {% if not query and not category_name and movies %}
+        {% with featured=movies|first %}
+        <div class="relative rounded-3xl overflow-hidden mb-10 group aspect-[2.2/1] border border-slate-900 shadow-2xl">
+            <!-- Background Image -->
+            <img src="{% if featured.background %}{{ featured.background.url }}{% else %}{{ featured.poster.url }}{% endif %}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-1000 ease-out" alt="{{ featured.title }}">
+            <!-- Gradient Overlay -->
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/70 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent"></div>
+            
+            <!-- Content -->
+            <div class="absolute inset-0 flex flex-col justify-end p-6 md:p-10 max-w-xl space-y-3 z-10">
+                <div class="flex gap-2">
+                    <span class="bg-brand-500 text-black text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider shadow-lg shadow-brand-500/20">Tavsiya qilamiz</span>
+                    <span class="bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-800">{{ featured.year }}</span>
+                    <span class="bg-slate-900/80 backdrop-blur-md text-yellow-400 text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-800 flex items-center gap-1"><i class="fa-solid fa-star"></i> {{ featured.rating }}</span>
+                </div>
+                <h2 class="text-2xl md:text-4xl font-extrabold text-white leading-tight tracking-tight drop-shadow-md">{{ featured.title }}</h2>
+                <p class="text-xs md:text-sm text-slate-300 line-clamp-2 leading-relaxed hidden sm:block">{{ featured.description|default:"Tavsif berilmagan." }}</p>
+                <div class="pt-2">
+                    <a href="{% url 'movie_detail' featured.id %}" class="inline-flex items-center gap-2 bg-white hover:bg-brand-500 text-black font-bold px-6 py-3 rounded-full text-xs md:text-sm transition duration-300 shadow-xl hover:shadow-brand-500/20 hover:scale-105 transform">
+                        <i class="fa-solid fa-play"></i> Tomosha qilish
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+    {% endif %}
+
+    <!-- List Title Header -->
+    <div class="flex items-center justify-between border-b border-slate-900 pb-4 mb-6">
+        <h3 class="text-xl font-bold text-white flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-brand-500 rounded-full"></span>
+            {% if query %}
+                Qidiruv natijalari: <span class="text-brand-500">"{{ query }}"</span>
+            {% elif category_name %}
+                {{ category_name }} kinolar
+            {% else %}
+                So'nggi yuklangan kinolar
+            {% endif %}
+        </h3>
+        <span class="text-xs text-slate-500">{{ movies.count }} ta kino</span>
+    </div>
+
+    <!-- Movie Grid -->
+    {% if movies %}
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+            {% for movie in movies %}
+                <a href="{% url 'movie_detail' movie.id %}" class="group block hover:-translate-y-2 transition duration-300">
+                    <div class="glass-card rounded-2xl overflow-hidden border border-slate-900 group-hover:border-brand-500/40 transition duration-300">
+                        <!-- Poster Container -->
+                        <div class="relative aspect-[2/3] overflow-hidden bg-slate-900">
+                            <img src="{{ movie.poster.url }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 ease-out" alt="{{ movie.title }}" loading="lazy">
+                            
+                            <!-- Badges -->
+                            <div class="absolute top-3 left-3 flex flex-col gap-1 z-10">
+                                {% if movie.quality_1080 %}
+                                    <span class="bg-brand-500 text-black text-[9px] px-2 py-0.5 rounded font-extrabold shadow-lg">1080p</span>
+                                {% elif movie.quality_720 %}
+                                    <span class="bg-blue-500 text-white text-[9px] px-2 py-0.5 rounded font-extrabold shadow-lg">720p</span>
+                                {% elif movie.quality_480 %}
+                                    <span class="bg-gray-600 text-white text-[9px] px-2 py-0.5 rounded font-extrabold shadow-lg">480p</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="absolute top-3 right-3 bg-slate-950/70 backdrop-blur-md text-yellow-400 text-[10px] px-2 py-0.5 rounded-lg font-bold border border-slate-800 z-10 flex items-center gap-1">
+                                <i class="fa-solid fa-star"></i> {{ movie.rating }}
+                            </div>
+
+                            <!-- Hover Overlay -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition duration-300 flex items-end p-4">
+                                <span class="bg-brand-500 text-black font-bold p-2.5 rounded-full shadow-lg flex items-center justify-center mx-auto mb-4 hover:scale-110 transition transform">
+                                    <i class="fa-solid fa-play translate-x-0.5"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Info Footer -->
+                        <div class="p-4">
+                            <h4 class="font-bold text-sm text-slate-100 truncate group-hover:text-brand-500 transition duration-300">{{ movie.title }}</h4>
+                            <div class="flex justify-between items-center mt-2 text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
+                                <span>{{ movie.category }}</span>
+                                <span>{{ movie.year }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- Empty State -->
+        <div class="flex flex-col items-center justify-center py-20 text-center space-y-4 bg-slate-900/10 border border-dashed border-slate-900 rounded-3xl">
+            <div class="w-16 h-16 bg-slate-900/50 rounded-full flex items-center justify-center text-slate-600">
+                <i class="fa-solid fa-film text-3xl"></i>
+            </div>
+            <div>
+                <h4 class="text-lg font-bold text-slate-300">Kinolar topilmadi</h4>
+                <p class="text-sm text-slate-500 mt-1">Ushbu so'rov bo'yicha hech qanday ma'lumot topilmadi.</p>
+            </div>
+            <a href="{% url 'home' %}" class="bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold px-5 py-2 rounded-xl text-xs transition">
+                Bosh sahifaga qaytish
+            </a>
+        </div>
+    {% endif %}
+
+{% endblock %}

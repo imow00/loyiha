@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Ro'yxatdan o'tish - ASILMEDIA{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto my-12">
+    <div class="glass-card p-8 rounded-3xl border border-slate-900 shadow-2xl relative overflow-hidden">
+        <!-- Accent Glow -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-brand-500/10 rounded-full blur-3xl"></div>
+        
+        <h2 class="text-3xl font-black mb-2 text-white text-center">Ro'yxatdan o'tish</h2>
+        <p class="text-xs text-slate-500 text-center mb-8 uppercase tracking-wider font-semibold">Yangi hisob yaratish</p>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bg-red-500/10 border border-red-500/20 text-red-400 p-3 rounded-xl mb-6 text-sm text-center font-medium">
+                    <i class="fa-solid fa-circle-exclamation mr-1.5"></i> {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" class="space-y-5">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs text-slate-500 uppercase tracking-wider mb-2 font-semibold">Username</label>
+                <div class="relative">
+                    <input type="text" name="username" required placeholder="Foydalanuvchi nomi" 
+                           class="w-full bg-slate-950 text-slate-100 placeholder-slate-600 pl-10 pr-4 py-3 rounded-xl border border-slate-900 focus:outline-none focus:border-brand-500 transition duration-300 text-sm">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-600">
+                        <i class="fa-solid fa-user text-xs"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <label class="block text-xs text-slate-500 uppercase tracking-wider mb-2 font-semibold">Parol</label>
+                <div class="relative">
+                    <input type="password" name="password" required placeholder="••••••••" 
+                           class="w-full bg-slate-950 text-slate-100 placeholder-slate-600 pl-10 pr-4 py-3 rounded-xl border border-slate-900 focus:outline-none focus:border-brand-500 transition duration-300 text-sm">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-600">
+                        <i class="fa-solid fa-lock text-xs"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-black font-extrabold py-3.5 rounded-xl text-sm transition duration-300 flex items-center justify-center gap-2 shadow-lg shadow-brand-500/15 mt-8">
+                Tayyor <i class="fa-solid fa-user-plus text-xs ml-1"></i>
+            </button>
+        </form>
+        
+        <div class="mt-6 text-center text-sm text-slate-500">
+            Profilingiz bormi? 
+            <a href="{% url 'login' %}" class="text-brand-500 hover:underline font-semibold ml-1">Kirish</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
